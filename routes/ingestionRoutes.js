@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import { uploadTransactions } from '../controllers/ingestionController.js';
+import { downloadReport } from '../controllers/reportController.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -13,9 +14,11 @@ if (!fs.existsSync(uploadDir)) {
 
 const upload = multer({ dest: uploadDir });
 
-router.post('/upload', upload.fields([
+router.post('/reconcile', upload.fields([
   { name: 'userTransactions', maxCount: 1 },
   { name: 'exchangeTransactions', maxCount: 1 }
 ]), uploadTransactions);
+
+router.get('/report/:runId', downloadReport);
 
 export default router;

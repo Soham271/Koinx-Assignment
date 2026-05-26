@@ -1,4 +1,5 @@
 import { processCsvAndSave } from '../services/ingestionService.js';
+import { runMatchingEngine } from '../services/matchingService.js';
 import ReconciliationRun, { RUN_STATUS } from '../models/ReconciliationRun.js';
 import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs';
@@ -16,8 +17,8 @@ export const uploadTransactions = async (req, res) => {
       runId,
       status: RUN_STATUS.IN_PROGRESS,
       configUsed: {
-        timestampToleranceSeconds: process.env.TIMESTAMP_TOLERANCE_SECONDS || 300,
-        quantityTolerancePct: process.env.QUANTITY_TOLERANCE_PCT || 0.01,
+        timestampToleranceSeconds: req.body.timestampToleranceSeconds ? Number(req.body.timestampToleranceSeconds) : (process.env.TIMESTAMP_TOLERANCE_SECONDS || 300),
+        quantityTolerancePct: req.body.quantityTolerancePct ? Number(req.body.quantityTolerancePct) : (process.env.QUANTITY_TOLERANCE_PCT || 0.01),
       }
     });
     await run.save();
@@ -33,13 +34,11 @@ export const uploadTransactions = async (req, res) => {
     fs.unlinkSync(userFilePath);
     fs.unlinkSync(exchangeFilePath);
 
+    const reportCount = await runMatchingEngine(runId);
+
     res.status(200).json({
-      message: 'Ingestion completed successfully',
       runId,
-      processed: {
-        userTransactions: userCount,
-        exchangeTransactions: exchangeCount,
-      }
+      status: 'completed',
     });
 
   } catch (error) {

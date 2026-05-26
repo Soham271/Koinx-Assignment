@@ -13,6 +13,6 @@ app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', message: 'Transaction Reconciliation Engine is running' });
 });
 
-app.use('/api', ingestionRoutes);
+app.use('/', ingestionRoutes);
 
 export default app;
