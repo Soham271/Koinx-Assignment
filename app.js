@@ -9,7 +9,7 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.get('/health', (req, res) => {
+app.get('/check', (req, res) => {
   res.status(200).json({ status: 'ok', message: 'Transaction Reconciliation Engine is running' });
 });
 

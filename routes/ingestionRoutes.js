@@ -1,7 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import { uploadTransactions } from '../controllers/ingestionController.js';
-import { downloadReport } from '../controllers/reportController.js';
+import { downloadReport, getReportSummary, getUnmatchedRecords } from '../controllers/reportController.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -19,6 +19,8 @@ router.post('/reconcile', upload.fields([
   { name: 'exchangeTransactions', maxCount: 1 }
 ]), uploadTransactions);
 
+router.get('/report/:runId/summary', getReportSummary);
+router.get('/report/:runId/unmatched', getUnmatchedRecords);
 router.get('/report/:runId', downloadReport);
 
 export default router;

@@ -53,3 +53,59 @@ export const downloadReport = async (req, res) => {
     }
   }
 };
+
+export const getReportSummary = async (req, res) => {
+  const { runId } = req.params;
+
+  try {
+    const counts = await ReportRecord.aggregate([
+      { $match: { runId } },
+      { $group: { _id: '$category', count: { $sum: 1 } } }
+    ]);
+
+    const summary = {
+      matched: 0,
+      conflicting: 0,
+      unmatchedUser: 0,
+      unmatchedExchange: 0
+    };
+
+    counts.forEach(c => {
+      if (c._id === 'Matched') summary.matched = c.count;
+      else if (c._id === 'Conflicting') summary.conflicting = c.count;
+      else if (c._id === 'Unmatched_User') summary.unmatchedUser = c.count;
+      else if (c._id === 'Unmatched_Exchange') summary.unmatchedExchange = c.count;
+    });
+
+    res.status(200).json(summary);
+  } catch (error) {
+    console.error('Error fetching summary:', error);
+    res.status(500).json({ error: 'Internal server error while fetching summary.' });
+  }
+};
+
+export const getUnmatchedRecords = async (req, res) => {
+  const { runId } = req.params;
+
+  try {
+    const records = await ReportRecord.find({
+      runId,
+      category: { $in: ['Unmatched_User', 'Unmatched_Exchange'] }
+    })
+      .populate('userTx')
+      .populate('exchangeTx')
+      .lean();
+
+    const formattedRecords = records.map(record => ({
+      category: record.category,
+      reason: record.reason,
+      userTransaction: record.userTx || null,
+      exchangeTransaction: record.exchangeTx || null,
+    }));
+
+    res.status(200).json(formattedRecords);
+  } catch (error) {
+    console.error('Error fetching unmatched records:', error);
+    res.status(500).json({ error: 'Internal server error while fetching unmatched records.' });
+  }
+};
